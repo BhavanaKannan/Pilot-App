@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Team Kudos Board</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 640px; margin: 2rem auto; padding: 0 1rem; background: #f6f7fb; color: #222; }
+    h1 { text-align: center; }
+    form { display: flex; flex-direction: column; gap: 0.5rem; background: #fff; padding: 1rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    input, textarea, button { font: inherit; padding: 0.5rem; border: 1px solid #ccc; border-radius: 4px; }
+    button { background: #00338d; color: #fff; border: none; cursor: pointer; }
+    button:hover { background: #005eb8; }
+    #error { color: #b00020; min-height: 1.2em; margin: 0; }
+    ul { list-style: none; padding: 0; }
+    li { background: #fff; margin: 0.5rem 0; padding: 0.75rem 1rem; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+    .name { font-weight: bold; }
+    .time { color: #777; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>🎉 Team Kudos Board</h1>
+
+  <form id="kudos-form">
+    <input id="name" placeholder="Who deserves kudos?" maxlength="50" required />
+    <textarea id="message" placeholder="What did they do?" rows="3" maxlength="280" required></textarea>
+    <button type="submit">Post Kudos</button>
+    <p id="error"></p>
+  </form>
+
+  <ul id="kudos-list"></ul>
+
+  <script>
+    const form = document.getElementById('kudos-form');
+    const list = document.getElementById('kudos-list');
+    const errorEl = document.getElementById('error');
+
+    async function loadKudos() {
+      const res = await fetch('/api/kudos');
+      const kudos = await res.json();
+      list.innerHTML = '';
+      if (kudos.length === 0) {
+        list.innerHTML = '<li>No kudos yet. Be the first!</li>';
+        return;
+      }
+      kudos.forEach((k) => {
+        const li = document.createElement('li');
+        const name = document.createElement('div');
+        name.className = 'name';
+        name.textContent = k.name;
+        const msg = document.createElement('div');
+        msg.textContent = k.message;
+        const time = document.createElement('div');
+        time.className = 'time';
+        time.textContent = new Date(k.createdAt).toLocaleString();
+        li.append(name, msg, time);
+        list.appendChild(li);
+      });
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errorEl.textContent = '';
+      const res = await fetch('/api/kudos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: document.getElementById('name').value,
+          message: document.getElementById('message').value,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        errorEl.textContent = data.error || 'Something went wrong.';
+        return;
+      }
+      form.reset();
+      loadKudos();
+    });
+
+    loadKudos();
+  </script>
+</body>
+</html>
